@@ -668,7 +668,7 @@ const answer = () => {
   const msg = old ? (old.msg || "") : $("r-msg").value.trim(), pl = plural || nb > 1;
   const ref = slug(REF.replace(/-\d{1,2}p$/, "")) + "-" + nb + "p-" + CODE;
   const text = fr(`Bonjour Hilda & Boris ! Voici ${pl?"notre":"ma"} réponse à votre invitation au mariage du 16 janvier 2027 :\n\n`
-    + `👤 ${name}\n` + (yes ? `✅ Présent${nb>1?"s":""} — ${tix(nb).toLowerCase()} (${nb} personne${nb>1?"s":""})` : `❌ ${pl?"Ne pourront":"Ne pourra"} pas venir`)
+    + `👤 ${name}\n` + (yes ? `✅ Présent${nb>1?"s":/^Mme\b/.test(name)?"e":""} — ${tix(nb).toLowerCase()} (${nb} personne${nb>1?"s":""})` : `❌ ${pl?"Ne pourront":"Ne pourra"} pas venir`)
     + (msg ? `\n\n💌 ${msg}` : "") + `\n\n🔖 Réf : ${ref}`);
   return { yes, nb, name, msg, ref, text };
 };
