@@ -7,6 +7,8 @@
 <meta property="og:title" content="Hilda &amp; Boris · Invitation"><meta property="og:description" content="Samedi 16 janvier 2027 · Tagidor Garden Resort, Bangou"><meta property="og:type" content="website"><meta property="og:url" content="https://kemkengfowo-cloud.github.io/"><meta property="og:image" content="https://kemkengfowo-cloud.github.io/carte.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="robots" content="noindex">
 <meta name="description" content="Invitation au mariage de Hilda & Boris — samedi 16 janvier 2027, Tagidor Garden Resort, Bangou.">
 <link rel="preload" href="fonts/great-vibes-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="body.webp" as="image" fetchpriority="high">
+<link rel="preload" href="rod.webp" as="image">
 <style>
 /* VOICE  tendre, solennel, élégant — une invitation de mariage, pas un site
    IDEA   le parchemin bleu du save the date se déroule, puis la carte d'invitation blanc & bleu
@@ -363,7 +365,7 @@ footer .sig{font:400 40px/1 "Great Vibes",cursive;word-spacing:.12em;color:var(-
 <!-- ===== Lieu ===== -->
 <section class="band night" id="lieu" aria-labelledby="t-lieu">
   <div class="venue">
-    <div class="art rv"><img src="house.webp" alt="Illustration du Tagidor Garden Resort sous les arbres, en bleu nuit" width="274" height="308"></div>
+    <div class="art rv"><img loading="lazy" decoding="async" src="house.webp" alt="Illustration du Tagidor Garden Resort sous les arbres, en bleu nuit" width="274" height="308"></div>
     <div class="rv">
       <div class="label">Le lieu</div>
       <h2 class="script" id="t-lieu">Tagidor Garden Resort</h2>
@@ -427,7 +429,6 @@ footer .sig{font:400 40px/1 "Great Vibes",cursive;word-spacing:.12em;color:var(-
   </div>
 </footer>
 
-<script src="qrcode.js"></script>
 <audio id="bgm" src="piano.mp3" loop preload="none"></audio>
 <button class="mus" id="mus" type="button" aria-pressed="false" aria-label="Activer la musique">
   <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
@@ -518,13 +519,16 @@ if (raw && !["invitation","programme","lieu","rsvp","theme","jourj","ma-carte","
 const NBP = seats || 1;
 $("r-tix").textContent = tix(NBP); $("r-tix-d").textContent = `valable pour ${NBP} personne${NBP>1?"s":""}`;
 /* seul un lien personnel avec code ouvre le formulaire ; le nom y est bloqué */
-if (CODE && NAME) { $("r-name").readOnly = true; }
+if (CODE && NAME) { $("r-name").readOnly = true; setTimeout(() => needQr().catch(() => {}), 3000); }
 else { $("form").hidden = true; $("nocode").hidden = false; }
 
 /* ---- carte d'invité ---- */
 const slug = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/’/g, "'").replace(/[^a-z0-9']+/g, "-").replace(/^-+|-+$/g, "");
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-const buildPass = (box, c) => {
+let qrP = null, qrFail = false;
+const needQr = () => window.qrcode ? Promise.resolve() : qrP || (qrP = new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "qrcode.js"; s.onload = ok; s.onerror = () => { qrP = null; ko(); }; document.head.appendChild(s); }));
+/* la bibliothèque QR (56 Ko) n'est chargée que si une carte doit s'afficher : l'ouverture de l'invitation est plus rapide */
+const buildPass = (box, c) => { if (!window.qrcode && !qrFail) { needQr().then(() => buildPass(box, c), () => { qrFail = true; buildPass(box, c); }); }
   box.textContent = "";
   const p = el("div", "pass"); p.setAttribute("role", "img"); p.setAttribute("aria-label", `Carte d’invité : ${c.name}, ${c.nb} place${c.nb>1?"s":""}, samedi 16 janvier 2027, Tagidor Garden Resort`);
   const top = el("div", "p-top"); top.append(el("span", "p-mono", "H&B"));
@@ -540,7 +544,7 @@ const buildPass = (box, c) => {
       const q = qrcode(0, "M");
       q.addData(`Mariage Hilda & Boris — 16/01/2027\nInvité : ${c.name}\nBillet : ${tix(c.nb)} · ${c.nb} place${c.nb>1?"s":""}\nRéf : ${c.ref}` + (c.code ? `\nCode : ${c.code}` : "")); q.make();
       qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }).replace(/fill="black"/g, 'fill="#0a2a66"');
-    } else qr.hidden = true;
+    } else if (qrP && !qrFail) qr.textContent = ""; else qr.hidden = true;
   } catch (e) { qr.hidden = true; }
   p.append(top, el("div", "script p-name", c.name), el("span", "p-seats", `${tix(c.nb)} · ${c.nb} place${c.nb>1?"s":""}`), g, el("div", "p-cut"), qr);
   if (c.code) p.append(el("div", "p-code", "Code · " + c.code));
